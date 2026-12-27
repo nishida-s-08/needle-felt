@@ -18,7 +18,7 @@ export function play(box, S, { auto = true, still = false, drag = true, ratio = 
   const put = (t) => { const k = Math.floor(t / hold + 1e-6), p = pose(k * hold, t); boil.value = (k * 7.31) % 97; e.set(...p.eye); l.set(...(p.look ?? [0, 1, 0])); const wide = p.aspect ?? 1.2, f = p.fov ?? 28; cam.fov = cam.aspect < wide ? 2 * Math.atan(Math.tan(f * Math.PI / 360) * wide / cam.aspect) * 180 / Math.PI : f; cam.updateProjectionMatrix()
     sph.setFromVector3(d.copy(e).sub(l)); sph.theta -= turn; sph.phi = Math.min(1.5, Math.max(0.5, sph.phi - tilt)); cam.position.setFromSpherical(sph).add(l); cam.lookAt(l); const focus = p.focus ? d.set(...p.focus).sub(cam.position).dot(cam.getWorldDirection(new THREE.Vector3())) : cam.position.distanceTo(l); return { focus, aperture: p.aperture ?? 0.05, sun: p.sun, sky: p.sky } }
   const draw = (t, samples = 48) => { nth = 0; ph.frame(cam, () => put(t), t, { samples }) }
-  const api = { draw, camera: cam, scene, renderer: r, seconds: T, pause(v) { held = v }, stop() { on = false; ro.disconnect(); ph.dispose(); r.dispose(); r.domElement.remove() } }; let on = true, held = false
+  const api = { draw, camera: cam, scene, renderer: r, seconds: T, pause(v) { held = v }, stop() { on = false; ro.disconnect(); ph.dispose(); r.dispose(); r.forceContextLoss(); r.domElement.remove() } }; let on = true, held = false
   const ro = new ResizeObserver(() => { if (auto && (box.clientWidth !== wide[0] || box.clientHeight !== wide[1])) { size(); n = -1; draw(api.time, still ? 48 : 12) } }); ro.observe(box)
   if (!auto) return api
   // In the page: one pose is on screen while the next one is being exposed. The held poses of stop motion pay for the soft light
