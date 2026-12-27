@@ -63,3 +63,5 @@ The examples are `fox`, `sushi`, `whale` and `bear`. The template itself is a ro
 - Felt cannot be thin or sharp. Animals, food, houses, clouds and simple logos work well. Hands, text in small letters and machines do not.
 
 [日本語の説明](README.ja.md) · MIT licence
+
+The hosted page counts visits with [GoatCounter](https://www.goatcounter.com/): page path, title, referring site and screen width, without cookies. Copies you host yourself are not counted.

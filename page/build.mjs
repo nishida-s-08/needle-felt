@@ -23,7 +23,7 @@ const page = (l) => { const t = T[l], ja = l === 'ja', up = ja ? '../' : './', s
 <meta property="og:title" content="${esc(t.title)}"><meta property="og:description" content="${esc(t.desc)}"><meta property="og:image" content="${B}media/card.jpg"><meta property="og:url" content="${self}"><meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M4 3l7 6h10l7-6v14c0 7-6 12-12 12S4 24 4 17z' fill='%23c2571f'/%3E%3Ccircle cx='11' cy='17' r='2'/%3E%3Ccircle cx='21' cy='17' r='2'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="${up}style.css"><script type="importmap">{ "imports": { "three": "${up}three.js" } }</script>
-</head>
+<script>/* visit count (GoatCounter, no cookies): page path, title, referring site and screen width only */if(location.hostname==="nishida-s-08.github.io"&&!navigator.webdriver&&self===top)navigator.sendBeacon("https://nsamurai.goatcounter.com/count?"+new URLSearchParams({p:location.pathname,t:document.title,r:document.referrer.split(/[?#]/)[0],s:screen.width,rnd:Math.random().toString(36).slice(2)}))</script></head>
 <body data-load="${esc(t.load)}" data-drag="${esc(t.drag)}" data-no="${esc(t.no)}" data-copied="${esc(t.copied)}" data-up="${up}">
 <header class="scene first">${film('fox', 0)}
 <div class="words"><h1>${t.h}</h1><p>${t.p}</p>${btn}</div><a class="lang" href="${ja ? '../' : 'ja/'}" lang="${ja ? 'en' : 'ja'}">${t.sw}</a></header>

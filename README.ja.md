@@ -63,3 +63,5 @@ python3 -m http.server      # localhost:8000 で動く3Dを見る
 - 細い物や尖った物は苦手です。動物、食べ物、家、雲、簡単なロゴが向いています。手や小さな文字、機械は向いていません。
 
 [English](README.md) ・ MIT ライセンス
+
+公開しているページでは、訪問数を [GoatCounter](https://www.goatcounter.com/) で数えています。送るのはページの場所と題名、どのサイトから来たか、画面の幅だけで、Cookie は使いません。ご自分で置いたページは数えません。
