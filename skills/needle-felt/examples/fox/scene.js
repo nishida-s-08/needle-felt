@@ -1,0 +1,38 @@
+// A fox waits in the snow, and a flake lands on its nose. Eight seconds, loops.
+import * as THREE from 'three'
+import { felt, ball, egg, limb, block, patch, bead, thread, random } from './felt.js'
+import { ease, keys } from './stage.js'
+const O = '#c2571f', K = '#f1e8d8', B = '#35221c', W = '#f7f8fa', T = 8
+
+function fox() { const g = new THREE.Group(), body = felt([egg([0, 0.62, 0], [0.48, 0.58, 0.44], O), limb([-0.24, 0.16, 0.24], [-0.24, 0.12, 0.44], 0.15, 0.14, B, { blend: 0.06 }), limb([0.24, 0.16, 0.24], [0.24, 0.12, 0.44], 0.15, 0.14, B, { blend: 0.06 }), limb([-0.3, 0.9, 0.22], [-0.17, 0.3, 0.47], 0.13, 0.1, O, { blend: 0.07 }), limb([0.3, 0.9, 0.22], [0.17, 0.3, 0.47], 0.13, 0.1, O, { blend: 0.07 }), patch([-0.17, 0.27, 0.5], 0.17, B), patch([0.17, 0.27, 0.5], 0.17, B), patch([0, 0.82, 0.42], [0.2, 0.34, 0.22], K)], { detail: 90 })
+  const head = new THREE.Group(); head.position.set(0, 1.12, 0.04); head.add(felt([egg([0, 0.3, 0.02], [0.52, 0.42, 0.43], O), egg([0, 0.18, 0.42], [0.17, 0.13, 0.24], K, { blend: 0.16 }), limb([-0.31, 0.56, 0], [-0.43, 0.98, -0.03], 0.18, 0.04, O, { blend: 0.1 }), limb([0.31, 0.56, 0], [0.43, 0.98, -0.03], 0.18, 0.04, O, { blend: 0.1 }), patch([-0.38, 0.72, 0.13], [0.09, 0.19, 0.12], B), patch([0.38, 0.72, 0.13], [0.09, 0.19, 0.12], B), patch([-0.3, 0.12, 0.32], [0.23, 0.17, 0.26], K), patch([0.3, 0.12, 0.32], [0.23, 0.17, 0.26], K)], { detail: 90, seed: 2 }), bead([-0.2, 0.32, 0.43], 0.052), bead([0.2, 0.32, 0.43], 0.052), bead([0, 0.24, 0.655], 0.058), thread([[-0.085, 0.085, 0.6], [-0.045, 0.062, 0.645], [0, 0.09, 0.665], [0.045, 0.062, 0.645], [0.085, 0.085, 0.6]], B, 0.011))
+  const tail = new THREE.Group(); tail.position.set(0.22, 0.28, -0.28); tail.add(felt([limb([0, 0, 0], [0.5, 0.06, 0], 0.13, 0.24, O), limb([0.5, 0.06, 0], [0.86, 0.4, 0.06], 0.25, 0.19, O, { blend: 0.2 }), limb([0.86, 0.42, 0.06], [0.94, 0.72, 0.08], 0.18, 0.05, K, { blend: 0.16 })], { detail: 70, seed: 3 })); g.add(body, head, tail); g.head = head; g.tail = tail; return g }
+
+const tree = (h, c, seed) => { const R = random(seed), P = [limb([0, 0, 0], [0, h * 0.3, 0], 0.13, 0.12, '#5b4030')]; for (let i = 0; i < 4; i++) { const y = h * (0.24 + i * 0.185), r = h * (0.27 - i * 0.055); P.push(egg([(R() - 0.5) * 0.06, y, 0], [r, h * 0.1, r], c, { blend: 0.03 }), limb([0, y, 0], [0, y + h * 0.2, 0], r * 0.72, r * 0.2, c, { blend: 0.12 })); P.push(patch([-r * 0.3, y + h * 0.1, r * 0.25], [r * 0.95, h * 0.075, r * 0.95], W)) } return felt(P, { detail: 50, lump: 0.06, loose: 160, seed }) }
+
+function house() { const g = new THREE.Group(); g.add(felt([block([0, 0.5, 0], [1.25, 1, 1], 0.1, '#a8413a'), block([-0.36, 1.13, 0], [1.05, 0.2, 1.3], 0.09, W, { turn: [0, 0, 0.72], blend: 0.05 }), block([0.36, 1.13, 0], [1.05, 0.2, 1.3], 0.09, W, { turn: [0, 0, -0.72], blend: 0.05 }), block([0, 0.95, 0], [0.7, 0.62, 0.9], 0.1, '#a8413a'), block([0.36, 1.5, -0.2], [0.24, 0.5, 0.24], 0.06, '#7b6a5e', { blend: 0.03 }), egg([0.36, 1.76, -0.2], [0.17, 0.08, 0.17], W, { blend: 0.03 }), patch([-0.28, 0.32, 0.5], [0.17, 0.36, 0.12], '#4f3426')], { detail: 76, loose: 300, seed: 5 }))
+  const glow = new THREE.Mesh(new THREE.CircleGeometry(0.15, 32), new THREE.MeshBasicMaterial({ color: new THREE.Color(1.9, 1.05, 0.38) })); glow.position.set(0.3, 0.58, 0.545); const bar = felt([limb([-0.15, 0, 0], [0.15, 0, 0], 0.014, 0.014, '#4f3426', { blend: 0.01 }), limb([0, -0.15, 0], [0, 0.15, 0], 0.014, 0.014, '#4f3426', { blend: 0.01 }), ...Array.from({ length: 12 }, (_, i) => { const a = i * Math.PI / 6, b = a + Math.PI / 6; return limb([Math.cos(a) * 0.165, Math.sin(a) * 0.165, 0], [Math.cos(b) * 0.165, Math.sin(b) * 0.165, 0], 0.03, 0.03, '#4f3426', { blend: 0.02 }) })], { detail: 60, lump: 0, fuzz: 0.015, loose: 200 }); bar.position.copy(glow.position).z += 0.02; g.add(glow, bar); return g }
+
+export default {
+  seconds: T, background: '#8fa3ae', center: [0.2, 1, -0.6], radius: 5.2, poster: 2.4,
+  sun: { from: [-5, 4.2, 4.5], color: '#ffe0b4', power: 3.3, size: 0.1 }, sky: { power: 3.4, top: '#cfe0f5', side: '#dfe3ea', ground: '#8a8078', low: -0.35 }, exposure: 1.45,
+  build({ scene }) {
+    const ground = felt([block([0, -0.6, -0.5], [11, 1.2, 9], 0.3, W), egg([-2.6, -0.5, -2.2], [2.4, 1.1, 1.6], W, { blend: 0.5 }), egg([2.7, -0.6, -2.8], [2.6, 1.5, 1.5], W, { blend: 0.5 }), egg([0.1, -0.12, 0.05], [0.9, 0.2, 0.75], W, { blend: 0.3 })], { detail: 90, lump: 0.1, loose: 45, scale: 0.85 }); scene.add(ground)
+    const sky = felt([block([0, 3, -5.2], [17, 9, 0.6], 0.25, '#8fb0c6'), patch([-1, 0.7, -4.9], [12, 2.1, 1], '#e6c9c0', { soft: 0.7 })], { detail: 44, lump: 0.22, loose: 4, scale: 0.7 }); scene.add(sky)
+    const f = fox(); f.position.set(-0.25, 0.05, 0.25); f.rotation.y = 0.18; scene.add(f); const h = house(); h.position.set(1.75, 0.32, -1.75); h.rotation.y = -0.35; scene.add(h)
+    const A = tree(2.5, '#3e5a45', 1), C = tree(1.7, '#55704f', 4); for (const [m, x, y, z, s, a] of [[A, -1.9, 0.3, -1.5, 1, 0], [C, -2.9, 0.35, -0.9, 1, 1], [A, -3.2, 0.4, -2.9, 1.15, 2], [C, 0.35, 0.05, -2.5, 1.1, 3], [A, 3.4, 0.3, -2.9, 1.1, 1.3], [C, 3.15, 0.05, -0.9, 0.85, 2.4]]) { const t = m.clone(); t.position.set(x, y, z); t.scale.setScalar(s); t.rotation.y = a; scene.add(t) }
+    // snow: small felt balls that fall one step per pose
+    const R = random(9), flake = [0.02, 0.032].map((r, i) => felt([ball([0, 0, 0], r, '#fbfaf6')], { detail: 12, fuzz: 0.022, lump: 0.02, loose: 0, seed: i })), snow = Array.from({ length: 70 }, (_, i) => { const m = flake[i % 2].clone(); scene.add(m); const x = R() * 7 - 3.4, z = R() * 4.6 - 3; return { m, x, z: x > -1.4 && x < 0.9 && z > -0.5 ? z - 2.2 : z, // keep the face clear
+      o: R() * 5, n: 1 + Math.floor(R() * 1.6), p: R() * 6.28 } })
+    const one = flake[1].clone(); f.head.add(one) // the flake that lands
+    const puff = felt([ball([0, 0, 0], 0.14, '#f6f4ef'), ball([0.14, 0.07, 0], 0.1, '#f6f4ef', { blend: 0.03 }), ball([-0.12, 0.08, 0.02], 0.1, '#f6f4ef', { blend: 0.03 }), ball([0.02, 0.15, 0], 0.11, '#f6f4ef', { blend: 0.03 })], { detail: 26, loose: 300 }), puffs = [0, 1, 2].map(() => { const m = puff.clone(); scene.add(m); return m })
+    return (t, now) => {
+      f.head.rotation.set(keys(t, [[0, 0], [1.6, 0], [2.1, -0.32], [4.1, -0.3], [4.35, 0.12], [5, 0.02], [8, 0]]), keys(t, [[0, 0.1], [0.8, 0.1], [1.2, -0.3], [2.1, -0.1], [4.2, -0.05], [4.35, 0.32], [4.52, -0.36], [4.69, 0.28], [4.86, -0.2], [5.05, 0.08], [5.5, 0.08], [5.9, 0.5], [6.9, 0.5], [7.4, 0.1], [8, 0.1]]), keys(t, [[0, 0], [2.1, 0.1], [4.2, 0.1], [4.8, 0], [5.5, 0], [5.9, -0.12], [6.9, -0.12], [7.4, 0]]))
+      const down = keys(t, [[1.5, 2.4], [3.1, 0]]), off = keys(t, [[4.35, 0], [4.75, 1]]); one.position.set(0.25 * down * Math.sin(t * 4) + off * 0.9, 0.325 + down - off * off * 0.7, 0.66 + down * 0.3 + off * 0.2); one.scale.setScalar(t < 1.5 || t > 4.8 ? 0.001 : 1.15)
+      f.tail.rotation.y = 0.12 + 0.2 * Math.sin(t / T * 2 * Math.PI * 4); f.tail.rotation.z = 0.05 * Math.sin(t / T * 2 * Math.PI * 4 + 1)
+      for (const s of snow) { const y = 5 - ((s.o + t / T * 5 * s.n) % 5); s.m.position.set(s.x + 0.15 * Math.sin(y * 2 + s.p), y, s.z); s.m.scale.setScalar(Math.min(1, (5 - y) * 4, y * 5 + 0.01)) }
+      puffs.forEach((m, i) => { const k = (t / T * 2 + i / 3) % 1; m.position.set(2.04 + k * 0.45, 2.12 + k * 1.1, -2.02); m.scale.setScalar(Math.max(0.01, Math.sin(k * Math.PI) * (0.6 + k * 0.7))); m.rotation.z = k * 2 })
+      const a = 0.05 * Math.sin(now / T * 2 * Math.PI); return { eye: [0.5 + a * 7, 1.65, 7], look: [0.42, 1.14, -0.3], fov: 25, focus: [-0.2, 1.4, 0.6], aperture: 0.075, aspect: 1.15 }
+    }
+  },
+}

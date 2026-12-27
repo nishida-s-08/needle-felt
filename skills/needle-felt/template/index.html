@@ -1,0 +1,13 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Needle felt</title>
+<style>html,body{margin:0;height:100%;background:#cfc6b6}#felt{width:100%;height:100dvh;overflow:hidden}</style>
+<div id="felt"></div>
+<script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.min.js" } }</script>
+<script type="module">
+import { play } from './stage.js'
+import scene from './scene.js'
+const calm = matchMedia('(prefers-reduced-motion: reduce)').matches
+window.stage = play(document.getElementById('felt'), scene, window.job ? { auto: false } : { still: calm }); window.ready = true
+</script>
+</html>

@@ -1,0 +1,1 @@
+{ "name": "needle-felt-page", "private": true, "type": "module", "scripts": { "page": "OUT=docs node page/build.mjs" }, "devDependencies": { "esbuild": "^0.25.0", "three": "^0.187.0" } }

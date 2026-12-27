@@ -1,0 +1,81 @@
+// felt.js: things made of needle-felted wool, for three.js. Shapes are blended solids, the surface is layers of matted fibre with loose hairs on top.
+import * as THREE from 'three'
+const V = (a) => (a.isVector3 ? a : new THREE.Vector3(...a)), col = (c) => new THREE.Color(c)
+export const random = (seed = 1) => () => { seed = (seed + 0x6d2b79f5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296 }
+const hash3 = (x, y, z) => { let h = Math.imul(x, 374761393) ^ Math.imul(y, 668265263) ^ Math.imul(z, 2147483647 ^ 0x5bd1e995); h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296 }
+export const noise3 = (x, y, z) => { const i = Math.floor(x), j = Math.floor(y), k = Math.floor(z), s = (t) => t * t * (3 - 2 * t), u = s(x - i), v = s(y - j), w = s(z - k), l = (a, b, t) => a + (b - a) * t, h = (a, b, c) => hash3(i + a, j + b, k + c); return l(l(l(h(0, 0, 0), h(1, 0, 0), u), l(h(0, 1, 0), h(1, 1, 0), u), v), l(l(h(0, 0, 1), h(1, 0, 1), u), l(h(0, 1, 1), h(1, 1, 1), u), v), w) }
+
+/* ---- solids: each returns a distance, and carries a colour ---- */
+const solid = (d, color, bound, o = {}) => ({ d, color: col(color), bound, blend: 0.12, ...o })
+export const ball = (c, r, color, o) => { c = V(c); return solid((x, y, z) => Math.hypot(x - c.x, y - c.y, z - c.z) - r, color, [c, r], o) }
+export const egg = (c, r, color, o = {}) => { c = V(c); r = V(r); const m = Math.min(r.x, r.y, r.z), q = new THREE.Quaternion().setFromEuler(new THREE.Euler(...(o.turn || [0, 0, 0]))).invert(), p = new THREE.Vector3(); return solid((x, y, z) => { p.set(x - c.x, y - c.y, z - c.z).applyQuaternion(q); const k = Math.hypot(p.x / r.x, p.y / r.y, p.z / r.z), g = Math.hypot(p.x / r.x ** 2, p.y / r.y ** 2, p.z / r.z ** 2); return g < 1e-6 ? -m : k * (k - 1) / g }, color, [c, Math.max(r.x, r.y, r.z)], o) }
+export const limb = (a, b, r1, r2, color, o) => { a = V(a); b = V(b); const ab = b.clone().sub(a), L = ab.lengthSq() || 1e-9; return solid((x, y, z) => { const t = Math.max(0, Math.min(1, ((x - a.x) * ab.x + (y - a.y) * ab.y + (z - a.z) * ab.z) / L)); return Math.hypot(x - a.x - ab.x * t, y - a.y - ab.y * t, z - a.z - ab.z * t) - (r1 + (r2 - r1) * t) }, color, [a.clone().add(b).multiplyScalar(0.5), Math.sqrt(L) / 2 + Math.max(r1, r2)], o) }
+export const block = (c, s, r, color, o = {}) => { c = V(c); s = V(s).clone().multiplyScalar(0.5).subScalar(r); const q = new THREE.Quaternion().setFromEuler(new THREE.Euler(...(o.turn || [0, 0, 0]))).invert(), p = new THREE.Vector3(); return solid((x, y, z) => { p.set(x - c.x, y - c.y, z - c.z).applyQuaternion(q); const a = Math.abs(p.x) - s.x, b = Math.abs(p.y) - s.y, d = Math.abs(p.z) - s.z; return Math.hypot(Math.max(a, 0), Math.max(b, 0), Math.max(d, 0)) + Math.min(Math.max(a, b, d), 0) - r }, color, [c, s.length() + r], o) }
+/* colour only: wool laid on top without changing the shape. soft: how wide the edge is */
+export const patch = (c, r, color, o) => ({ ...(Array.isArray(r) ? egg(c, r, color, o) : ball(c, r, color, o)), paint: true })
+/* take material away */
+export const dent = (c, r, o) => ({ ...(Array.isArray(r) ? egg(c, r, '#000', o) : ball(c, r, '#000', o)), dent: true })
+
+/* any part, used as a cutter: carve(block(...)) */
+export const carve = (part, blend = 0.04) => ({ ...part, dent: true, blend })
+/* only where both parts are: two eggs side by side give a boat, a leaf, a lens */
+export const both = (a, b) => ({ ...a, d: (x, y, z) => Math.max(a.d(x, y, z), b.d(x, y, z)), bound: a.bound[1] < b.bound[1] ? a.bound : b.bound })
+
+function field(parts) { const S = parts.filter((p) => !p.paint && !p.dent), D = parts.filter((p) => p.dent), P = parts.filter((p) => p.paint), out = new THREE.Color()
+  // a part far outside its bounding ball cannot matter
+  const far = (p, x, y, z) => { const c = p.bound[0]; return Math.hypot(x - c.x, y - c.y, z - c.z) - p.bound[1] }, near = []
+  const d = (x, y, z) => { let a = 1e9; for (const p of S) { const k = p.blend; if (far(p, x, y, z) > a + k) continue; const b = p.d(x, y, z); if (k > 0) { const h = Math.max(k - Math.abs(a - b), 0) / k; a = Math.min(a, b) - h * h * k * 0.25 } else a = Math.min(a, b) } for (const p of D) { const b = -p.d(x, y, z), k = p.blend, h = Math.max(k - Math.abs(a - b), 0) / k; a = Math.max(a, b) + h * h * k * 0.25 } return a }
+  const c = (x, y, z) => { const e = 0.05, wx = x + (noise3(x * 9, y * 9, z * 9) - 0.5) * e, wy = y + (noise3(x * 9 + 40, y * 9, z * 9) - 0.5) * e, wz = z + (noise3(x * 9, y * 9 + 40, z * 9) - 0.5) * e; let w = 0; out.setRGB(0, 0, 0); let m = 1e9; near.length = 0; for (const p of S) if (far(p, wx, wy, wz) < m + 0.08) { const v = p.d(wx, wy, wz); near.push(p, v); m = Math.min(m, v) } for (let i = 0; i < near.length; i += 2) { const p = near[i], k = Math.exp(-(near[i + 1] - m) / 0.012); out.r += p.color.r * k; out.g += p.color.g * k; out.b += p.color.b * k; w += k } out.multiplyScalar(1 / w); for (const p of P) out.lerp(p.color, 1 - THREE.MathUtils.smoothstep(p.d(wx, wy, wz), -(p.soft ?? 0.012), p.soft ?? 0.012)); return out }
+  return { d, c } }
+
+/* surface nets: one smooth skin around the blended solids */
+function skin(parts, res, lump) { const f = field(parts), box = new THREE.Box3(); for (const p of parts) if (!p.paint && !p.dent) { const [c, r] = p.bound; box.expandByPoint(c.clone().addScalar(r)); box.expandByPoint(c.clone().subScalar(r)) } const size = box.getSize(new THREE.Vector3()), h = Math.max(size.x, size.y, size.z) / res; box.expandByScalar(h * 2.5 + lump * 0.7); const o = box.min, n = box.getSize(size).divideScalar(h).ceil(), [X, Y, Z] = [n.x + 1, n.y + 1, n.z + 1]
+  const g = new Float32Array(X * Y * Z), at = (i, j, k) => i + X * (j + Y * k), D = (x, y, z) => f.d(x, y, z) + (noise3(x * 5, y * 5, z * 5) - 0.5) * lump + (noise3(x * 14, y * 14, z * 14) - 0.5) * lump * 0.35
+  for (let k = 0; k < Z; k++) for (let j = 0; j < Y; j++) for (let i = 0; i < X; i++) g[at(i, j, k)] = D(o.x + i * h, o.y + j * h, o.z + k * h)
+  const id = new Int32Array(X * Y * Z).fill(-1), pos = [], idx = []
+  for (let k = 0; k < Z - 1; k++) for (let j = 0; j < Y - 1; j++) for (let i = 0; i < X - 1; i++) { let x = 0, y = 0, z = 0, c = 0; const v = (a, b, e) => g[at(i + a, j + b, k + e)], E = (a, b, e, p, q, r) => { const s = v(a, b, e), t = v(p, q, r); if (s < 0 !== t < 0) { const m = s / (s - t); x += a + (p - a) * m; y += b + (q - b) * m; z += e + (r - e) * m; c++ } }
+    for (let a = 0; a < 2; a++) for (let b = 0; b < 2; b++) { E(0, a, b, 1, a, b); E(a, 0, b, a, 1, b); E(a, b, 0, a, b, 1) } if (c) { id[at(i, j, k)] = pos.length / 3; pos.push(o.x + (i + x / c) * h, o.y + (j + y / c) * h, o.z + (k + z / c) * h) } }
+  const quad = (a, b, c, d, s) => { if (a < 0 || b < 0 || c < 0 || d < 0) return; s ? idx.push(a, b, c, a, c, d) : idx.push(a, c, b, a, d, c) }
+  for (let k = 1; k < Z - 1; k++) for (let j = 1; j < Y - 1; j++) for (let i = 1; i < X - 1; i++) { const s = g[at(i, j, k)] < 0; if (s !== g[at(i + 1, j, k)] < 0) quad(id[at(i, j - 1, k - 1)], id[at(i, j, k - 1)], id[at(i, j, k)], id[at(i, j - 1, k)], s); if (s !== g[at(i, j + 1, k)] < 0) quad(id[at(i - 1, j, k - 1)], id[at(i - 1, j, k)], id[at(i, j, k)], id[at(i, j, k - 1)], s); if (s !== g[at(i, j, k + 1)] < 0) quad(id[at(i - 1, j - 1, k)], id[at(i, j - 1, k)], id[at(i, j, k)], id[at(i - 1, j, k)], s) }
+  const N = pos.length / 3, nor = new Float32Array(N * 3), cc = new Float32Array(N * 3), e = h * 0.7, t = new THREE.Vector3(); for (let i = 0; i < N; i++) { const [x, y, z] = [pos[i * 3], pos[i * 3 + 1], pos[i * 3 + 2]]; t.set(D(x + e, y, z) - D(x - e, y, z), D(x, y + e, z) - D(x, y - e, z), D(x, y, z + e) - D(x, y, z - e)).normalize(); nor.set([t.x, t.y, t.z], i * 3); const c = f.c(x, y, z); cc.set([c.r, c.g, c.b], i * 3) }
+  const G = new THREE.BufferGeometry(); G.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); G.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); G.setAttribute('color', new THREE.BufferAttribute(cc, 3)); G.setIndex(idx); return G }
+
+/* ---- wool ---- */
+let FIBRE; function fibre() { if (FIBRE) return FIBRE; const N = 1024, c = document.createElement('canvas'); c.width = c.height = N; const g = c.getContext('2d', { willReadFrequently: true }), R = random(5); g.fillStyle = 'rgb(0,128,0)'; g.fillRect(0, 0, N, N); g.lineCap = 'round'
+  const T = 11000; for (let i = 0; i < T; i++) { const h = Math.round(20 + 235 * Math.pow(i / T, 0.75)), s = Math.round(255 * R()), x = R() * N, y = R() * N, a = R() * 6.3, l = 40 + R() * 150, b = (R() - 0.5) * 3, w = 1.3 + R() * 1.6; for (const ox of [-N, 0, N]) for (const oy of [-N, 0, N]) { if (x + ox < -200 || x + ox > N + 200 || y + oy < -200 || y + oy > N + 200) continue; const p = (t) => [x + ox + Math.cos(a + b * t) * l * t, y + oy + Math.sin(a + b * t) * l * t]; g.strokeStyle = `rgb(${h},${s},0)`; g.lineWidth = w; g.beginPath(); g.moveTo(...p(0)); g.quadraticCurveTo(...p(0.5), ...p(1)); g.stroke() } }
+  // height, shade, and the slope of the height in x and y: the slope lights each fibre
+  const I = g.getImageData(0, 0, N, N).data, O = new Uint8Array(N * N * 4), at = (x, y) => I[(((y + N) % N) * N + ((x + N) % N)) * 4]; for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const k = (y * N + x) * 4; O[k] = I[k]; O[k + 1] = I[k + 1]; O[k + 2] = 128 + (at(x + 1, y) - at(x - 1, y)) * 0.45; O[k + 3] = 128 + (at(x, y + 1) - at(x, y - 1)) * 0.45 }
+  FIBRE = new THREE.DataTexture(O, N, N); FIBRE.generateMipmaps = true; FIBRE.minFilter = THREE.LinearMipmapLinearFilter; FIBRE.magFilter = THREE.LinearFilter; FIBRE.needsUpdate = true; FIBRE.wrapS = FIBRE.wrapT = THREE.RepeatWrapping; FIBRE.colorSpace = THREE.NoColorSpace; FIBRE.anisotropy = 8; return FIBRE }
+
+/* The wool is a few shells. Each exposure slides them a little (see layer), so the average has no steps */
+export const layer = { value: 0.5 }
+/** Stop motion: the hands that move a puppet disturb its wool. Change this a little with every new pose */
+export const boil = { value: 0 }
+const LAYERS = 8, SHELLS = { value: LAYERS }; /** How many shells to draw, 3 to 8. The page uses fewer when the machine is slow */
+export const setShells = (n) => { SHELLS.value = n }
+const shared = new Map()
+function woolMaterial(fuzz, scale) { const key = fuzz + '|' + scale; if (shared.has(key)) return shared.get(key); const m = new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: 1, sheen: 0.22, sheenRoughness: 0.5, sheenColor: '#fff4e6' })
+  m.onBeforeCompile = (s) => { Object.assign(s.uniforms, { uFibre: { value: fibre() }, uFuzz: { value: fuzz }, uScale: { value: scale }, uBoil: boil, uLayer: layer, uShells: SHELLS })
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform float uFuzz, uLayer, uShells; varying vec3 fP, fN; varying float fH; varying mat3 fNM;').replace('#include <begin_vertex>', `fH = gl_InstanceID == int(uShells) - 1 ? 0. : 1. - (float(gl_InstanceID) + uLayer) / (uShells - 1.); fP = position; fN = normal; fNM = normalMatrix; vec3 transformed = position + normal * uFuzz * fH + (sin(position.yzx * 23.) * .35 + vec3(0., -.35, 0.)) * uFuzz * fH * fH;`)
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D uFibre; uniform float uBoil; uniform float uScale; varying vec3 fP, fN; varying float fH; varying mat3 fNM;').replace('#include <color_fragment>', `#include <color_fragment>
+      vec3 fw = pow(abs(normalize(fN)), vec3(6.)); fw /= fw.x + fw.y + fw.z; vec3 q = fP * uScale + sin(fP.zxy * 3.1) * .05 + sin(fP.yzx * 5. + uBoil * vec3(2.1, 3.7, 5.3)) * .0025;
+      vec4 fx = texture2D(uFibre, q.yz), fy = texture2D(uFibre, q.zx + .37), fz = texture2D(uFibre, q.xy + .71), fb = fx * fw.x + fy * fw.y + fz * fw.z;
+      if (fH > .001 && fb.r < fH * .96) discard; diffuseColor.rgb *= mix(.5, 1.12, pow(fb.r, .8)) * mix(.8, 1.2, fb.g); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(dot(diffuseColor.rgb, vec3(.33))) * 1.15, .12 * fb.g);`)
+      .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n vec3 sl = vec3(0., fx.b - .5, fx.a - .5) * fw.x + vec3(fy.a - .5, 0., fy.b - .5) * fw.y + vec3(fz.b - .5, fz.a - .5, 0.) * fw.z; normal = normalize(normal - fNM * sl * 1.5);') }
+  m.customProgramCacheKey = () => 'felt'; shared.set(key, m); return m }
+
+let HAIR; const hairGeometry = () => { if (HAIR) return HAIR; const p = [], ix = []; for (let i = 0; i <= 5; i++) { const t = i / 5, y = Math.sin(t * Math.PI) * 0.34, z = Math.sin(t * 5) * 0.12; for (let k = 0; k < 3; k++) { const a = k * 2.094, w = 0.0065 * (1 - 0.6 * Math.abs(t - 0.4)); p.push(t - 0.5, y + Math.cos(a) * w, z + Math.sin(a) * w) } } for (let i = 0; i < 5; i++) for (let k = 0; k < 3; k++) { const a = i * 3 + k, b = i * 3 + (k + 1) % 3; ix.push(a, b, a + 3, b, b + 3, a + 3) } HAIR = new THREE.BufferGeometry(); HAIR.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); HAIR.setIndex(ix); HAIR.computeVertexNormals(); return HAIR }
+const hairMat = new THREE.MeshStandardMaterial({ roughness: 1 })
+function hairs(G, count, len, R) { const P = G.attributes.position, N = G.attributes.normal, C = G.attributes.color, I = G.index, tri = I.count / 3, cum = new Float32Array(tri), a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3(); let s = 0; for (let i = 0; i < tri; i++) { a.fromBufferAttribute(P, I.getX(i * 3)); b.fromBufferAttribute(P, I.getX(i * 3 + 1)).sub(a); c.fromBufferAttribute(P, I.getX(i * 3 + 2)).sub(a); cum[i] = s += b.cross(c).length() / 2 }
+  const n = Math.min(16000, Math.round(s * count)), M = new THREE.InstancedMesh(hairGeometry(), hairMat, n), o = new THREE.Object3D(), y = new THREE.Vector3(), x = new THREE.Vector3(), z = new THREE.Vector3(), m = new THREE.Matrix4(), k = new THREE.Color(); for (let i = 0; i < n; i++) { const r = R() * s; let lo = 0, hi = tri - 1; while (lo < hi) { const h = (lo + hi) >> 1; cum[h] < r ? lo = h + 1 : hi = h } const v = I.getX(lo * 3); o.position.fromBufferAttribute(P, v); y.fromBufferAttribute(N, v); x.set(R() - 0.5, R() - 0.5, R() - 0.5).cross(y).normalize(); z.crossVectors(x, y); const l = len * (0.5 + R() * R() * 2); o.position.addScaledVector(y, len * 0.05 + R() * len * 0.1).addScaledVector(x, (R() - 0.5) * len); m.makeBasis(x, y, z); o.quaternion.setFromRotationMatrix(m); o.scale.set(l, l * (0.3 + R() * 0.9), l); o.updateMatrix(); M.setMatrixAt(i, o.matrix); k.fromBufferAttribute(C, v).lerp(new THREE.Color('#fff8ee'), 0.05 + R() * 0.16); M.setColorAt(i, k) } M.castShadow = false; M.receiveShadow = true; M.frustumCulled = false; M.userData.all = n; M.onBeforeRender = function () { this.count = Math.ceil(this.userData.all * (SHELLS.value < LAYERS ? 0.35 : 1)) }; return M }
+
+const oneShell = (r, o) => { o.count = 1 }, allShells = (r, o) => { o.count = SHELLS.value }
+/** One felted thing. parts: ball, egg, limb, block, patch, dent. detail is grid cells along the longest side. */
+export function felt(parts, { detail = 80, fuzz = 0.03, scale = 1.15, lump = 0.03, loose = 900, hair = 0.075, seed = 1, shadow = true } = {}) {
+  const G = skin(parts, detail, lump), g = new THREE.Group(), M = new THREE.InstancedMesh(G, woolMaterial(fuzz, scale), LAYERS), I = new THREE.Matrix4(); for (let i = 0; i < LAYERS; i++) M.setMatrixAt(i, I); M.castShadow = shadow; M.receiveShadow = true; M.frustumCulled = false; g.add(M); // one shell is enough for the shadow
+  M.onBeforeShadow = oneShell; M.onAfterShadow = M.onBeforeRender = allShells; if (loose) g.add(hairs(G, loose, hair, random(seed))); g.wool = M; return g }
+
+/** Glass bead, for eyes */
+export const bead = (p, r, color = '#0b0908') => { const m = new THREE.Mesh(new THREE.SphereGeometry(r, 32, 20), new THREE.MeshPhysicalMaterial({ color, roughness: 0.3, clearcoat: 1, clearcoatRoughness: 0.28 })); m.position.copy(V(p)); m.castShadow = m.receiveShadow = true; return m }
+/** A stitch of thread through the points */
+export const thread = (points, color = '#2a1d18', r = 0.012) => { const m = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(points.map(V)), points.length * 10, r, 7), new THREE.MeshStandardMaterial({ color, roughness: 0.9 })); m.castShadow = m.receiveShadow = true; return m }
