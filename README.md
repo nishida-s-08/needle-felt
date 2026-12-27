@@ -22,7 +22,14 @@ limb([-0.31, 0.56, 0], [-0.43, 0.98, -0.03], 0.18, 0.04, '#c2571f', { blend: 0.1
 npx skills add nishida-s-08/needle-felt
 ```
 
-or, without that tool, for Claude Code:
+or, inside Claude Code:
+
+```
+/plugin marketplace add nishida-s-08/needle-felt
+/plugin install needle-felt@needle-felt
+```
+
+or copy the folder yourself:
 
 ```sh
 git clone https://github.com/nishida-s-08/needle-felt

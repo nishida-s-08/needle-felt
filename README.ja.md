@@ -22,7 +22,14 @@ limb([-0.31, 0.56, 0], [-0.43, 0.98, -0.03], 0.18, 0.04, '#c2571f', { blend: 0.1
 npx skills add nishida-s-08/needle-felt
 ```
 
-このコマンドを使わない場合（Claude Code）：
+Claude Code の中で入れる場合：
+
+```
+/plugin marketplace add nishida-s-08/needle-felt
+/plugin install needle-felt@needle-felt
+```
+
+フォルダを自分で写す場合：
 
 ```sh
 git clone https://github.com/nishida-s-08/needle-felt

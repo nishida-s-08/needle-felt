@@ -1,0 +1,34 @@
+{
+  "name": "needle-felt",
+  "owner": {
+    "name": "nishida-s-08",
+    "url": "https://github.com/nishida-s-08"
+  },
+  "metadata": {
+    "description": "Scenes that look like needle-felted wool filmed in stop motion, written as three.js code and exported as a looping mp4"
+  },
+  "plugins": [
+    {
+      "name": "needle-felt",
+      "description": "Scenes that look like needle-felted wool filmed in stop motion, written as three.js code and exported as a looping mp4",
+      "author": {
+        "name": "nishida-s-08"
+      },
+      "homepage": "https://nishida-s-08.github.io/needle-felt/",
+      "repository": "https://github.com/nishida-s-08/needle-felt",
+      "license": "MIT",
+      "keywords": [
+        "three.js",
+        "3d",
+        "felt",
+        "stop-motion",
+        "animation"
+      ],
+      "source": "./",
+      "strict": false,
+      "skills": [
+        "./skills/needle-felt"
+      ]
+    }
+  ]
+}
